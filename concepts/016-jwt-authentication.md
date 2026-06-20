@@ -1,85 +1,110 @@
-# JWT (JSON Web Token) Authentication
+# CONCEPT 016 — What is JWT Authentication?
 
-### 1. What is it?
-JSON Web Token (JWT) is a compact, URL-safe means of representing claims to be transferred between two parties. In web security, it is used as a stateless token to authenticate users, allowing them to access protected API endpoints without the backend needing to query a session database on every single request.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WHAT IS IT?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+JWT (JSON Web Token) is a stateless authentication token.
+It lets users access protected API endpoints without the backend
+needing to query a session database on every single request.
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SIMPLE ANALOGY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Imagine buying a day ticket for a theme park:
+  Stateful (Session) = Every ride operator looks up your name
+    in a huge central paper logbook to check if you paid
+  Stateless (JWT) = The ticket office gives you a wristband
+    with your entry level and expiry date printed on it,
+    stamped with a holographic seal. The ride operator just
+    checks the wristband — no logbook needed.
 
-### 2. Simple Analogy
-Imagine buying a day ticket for a theme park.
-- **Stateful (Session-based):** Every time you go to a ride, the operator looks up your name in a huge central paper logbook to see if you paid.
-- **Stateless (JWT-based):** The ticket office gives you a wristband that has your entry level and expiration date printed on it, stamped with a special holographic security seal from the park. The ride operator just looks at the wristband, checks the holographic stamp (signature), and lets you on immediately without looking up any logs.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3 KEY FACTS TO REMEMBER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. JWT is STATELESS — the token carries its own data (no server-side session store)
+  2. The token has 3 parts: Header . Payload . Signature
+  3. The signature proves the token was not tampered with
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HOW IT WORKS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  A JWT has three parts separated by dots:
+    Header    = Algorithm used (HS256) and token type
+    Payload   = User data (userId, username, expiresIn)
+    Signature = Hash of Header + Payload + secret key
 
-### 3. Why We Use It
-In modern Cloud and DevOps environments, we frequently build **stateless microservices**. 
-- **Scalability:** If the API service scales from 1 container to 10 container replicas, they do not need to share a database or cache (like Redis) just to check if user sessions are valid. Each replica can verify the JWT signature using the shared secret key.
-- **Performance:** Bypasses database queries for session validation on every HTTP request, saving DB CPU cycles.
-- **Decoupling:** Decouples the Auth server from the Data resource server.
+    xxxxxxxxx.yyyyyyyyy.zzzzzzzzz
+     [Header]  [Payload] [Signature]
 
----
+  Login flow:
+    1. Client sends credentials: POST /api/auth/login
+    2. Server verifies password, signs a JWT with JWT_SECRET
+    3. Server returns the token to the client
+    4. Client stores token in localStorage
+    5. Every future request includes: Authorization: Bearer <TOKEN>
+    6. Server verifies the signature — if valid, request proceeds
 
-### 4. How It Works
-A JWT consists of three parts separated by dots (`.`):
-1. **Header:** Contains the metadata (algorithm used, e.g. HS256, and token type).
-2. **Payload:** Contains the statements or data about the user (e.g. `userId`, `username`, `expiresIn`).
-3. **Signature:** Created by hashing the encoded Header, encoded Payload, and a secret key stored on the server.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-```
-xxxxxxxxx.yyyyyyyyy.zzzzzzzzz
- [Header]  [Payload] [Signature]
-```
+  Browser                     API Server                  Database
+     │                            │                           │
+     │ 1. POST /api/auth/login    │                           │
+     │───────────────────────────>│                           │
+     │                            │ 2. Verify credentials     │
+     │                            │──────────────────────────>│
+     │                            │                           │
+     │                            │ 3. Create & sign JWT      │
+     │                            │<──────────────────────────│
+     │ 4. Returns JWT Token       │                           │
+     │<───────────────────────────│                           │
+     │                            │                           │
+     │ (Saves token to localStorage)                          │
+     │                            │                           │
+     │ 5. GET /api/metrics + JWT  │                           │
+     │───────────────────────────>│                           │
+     │                            │ 6. Verifies JWT signature │
+     │                            │    (No DB lookup needed!) │
+     │                            │                           │
+     │                            │ 7. Fetches user metrics   │
+     │                            │──────────────────────────>│
+     │                            │<──────────────────────────│
+     │ 8. Returns Health Data     │                           │
+     │<───────────────────────────│                           │
 
-When a user logs in:
-1. Client sends credentials (`POST /api/auth/login`).
-2. Server verifies credentials, signs a JWT with `JWT_SECRET`, and returns it.
-3. Client stores it in `localStorage` or cookies.
-4. For all subsequent requests, the client appends the header: `Authorization: Bearer <TOKEN>`.
-5. The Server verifies the signature. If it matches, the request is processed.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IN OUR PROJECT (TrackSphere.fit)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  File location: tracksphere/backend/src/app.js
+  Library:       jsonwebtoken (npm)
+  Secret:        JWT_SECRET environment variable
+  Expiry:        24 hours
+  Middleware:    authenticateToken() checks every protected route
+  Header:        Authorization: Bearer <token>
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INTERVIEW ANSWER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+"JWT is a stateless token standard for authenticating API requests.
+Unlike session-based auth where the server stores session IDs in
+a database and checks them on every request, JWTs carry their own
+data signed with a server secret. In Kubernetes environments this
+is preferred because multiple API replicas can verify tokens
+independently without sharing session state, reducing DB load
+and architectural complexity."
 
-### 5. Architectural Diagram
-```
-  +---------+                       +------------+                       +----------+
-  | Browser |                       | API Server |                       | Database |
-  +---------+                       +------------+                       +----------+
-       |                                  |                                    |
-       | 1. POST /api/auth/login          |                                    |
-       |--------------------------------->|                                    |
-       |                                  | 2. Verify credentials              |
-       |                                  |----------------------------------->|
-       |                                  |                                    |
-       |                                  | 3. Create & sign JWT (Token)       |
-       |                                  |<-----------------------------------|
-       | 4. Returns JWT Token             |                                    |
-       |<---------------------------------|                                    |
-       |                                  |                                    |
-       | (Saves token to LocalStorage)    |                                    |
-       |                                  |                                    |
-       | 5. GET /api/metrics (with JWT)   |                                    |
-       |--------------------------------->|                                    |
-       |                                  | 6. Verifies JWT signature          |
-       |                                  |    (No DB lookup for session!)     |
-       |                                  |                                    |
-       |                                  | 7. Fetches user metrics            |
-       |                                  |----------------------------------->|
-       |                                  |<-----------------------------------|
-       | 8. Returns Health Vitals         |                                    |
-       |<---------------------------------|                                    |
-```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMMON MISTAKES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ Storing sensitive data in the JWT payload
+✅ The payload is only Base64 encoded, NOT encrypted.
+   Anyone can decode it. Never put passwords or API keys inside.
 
----
+❌ Using a weak JWT_SECRET like "12345"
+✅ Attackers can brute-force the signature and forge tokens.
+   Always use strong, randomly generated secrets from env vars.
 
-### 6. Interview Answer (for SRE/DevOps Roles in Ireland)
-> **Question:** "What is JWT authentication and why is it preferred over sessions in modern cloud-native architectures?"
->
-> **Answer:** "JWT is a stateless token standard used for authenticating API requests. Unlike traditional session authentication where the server stores session IDs in memory or a database (like Redis) and checks them on every request, JWTs store the session state directly in the token payload signed cryptographically by a server secret. In cloud-native and Kubernetes environments, this is preferred because it is completely stateless. It allows multiple replicas of an API service to verify incoming requests independently without sharing session state storage, reducing architectural complexity and database load."
-
----
-
-### 7. Common Mistakes
-- **Storing Sensitive Data in Payload:** The Header and Payload are only **Base64URL encoded**, not encrypted! Anyone can decode them. Never put passwords, API keys, or personal health details inside the payload.
-- **Weak Secret Keys:** If your `JWT_SECRET` is simple (like `12345`), attackers can brute-force the signature offline, forge a token, and gain root access. Always use strong, dynamically injected environment variables.
-- **No Expiration (Infinite Life):** If a JWT doesn't expire and gets leaked, the attacker has permanent access. Always set an expiration window (e.g. `24h`) and support revocation if necessary.
+❌ Not setting an expiration on the token
+✅ If a token never expires and gets leaked, the attacker has
+   permanent access. Always set expiresIn (e.g. 24h).

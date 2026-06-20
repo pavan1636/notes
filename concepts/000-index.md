@@ -1,77 +1,81 @@
-# 📚 Concepts Index — Pavan's DevOps Learning
-# Every concept has its own file. Find it here.
+# CONCEPT NOTES INDEX — TrackSphere.fit
+# Total: 44 concept notes across 6 phases
 
-================================================================================
-# HOW TO USE THIS
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 1 — LOCAL FULL-STACK + DOCKER COMPOSE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Every time we learn something new, a new file is created here:
-  notes/concepts/001-concept-name.md
+  001-frontend.md                  → What is Frontend (React)
+  002-backend.md                   → What is Backend (Node.js + Express)
+  003-api.md                       → What is an API (REST endpoints)
+  004-database.md                  → What is a Database (PostgreSQL)
+  005-data-flow.md                 → How data flows through the stack
+  006-docker.md                    → What is Docker (containerisation)
+  007-docker-image-vs-container.md → Image vs Container (recipe vs cake)
+  008-dockerfile.md                → What is a Dockerfile (build instructions)
+  009-docker-compose.md            → What is Docker Compose (orchestration)
+  010-ports.md                     → What are Ports (HOST:CONTAINER)
+  011-volumes.md                   → What are Volumes (data persistence)
+  012-networks.md                  → What are Docker Networks (DNS)
+  013-environment-variables.md     → What are Environment Variables
+  014-healthcheck.md               → What is a Healthcheck
+  015-depends-on.md                → What is depends_on (startup order)
 
-Each file follows the same simple structure:
-  1. What is it? (one sentence)
-  2. Simple analogy (real world comparison)
-  3. Why we use it
-  4. How it works
-  5. Diagram
-  6. Interview answer
-  7. Common mistakes
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 1.5 — SAAS ARCHITECTURE & AUTH SECURITY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# CONCEPT FILES — PHASE 1 (Local Full-Stack + Docker)
-================================================================================
+  016-jwt-authentication.md        → What is JWT Authentication
+  017-password-hashing.md          → What is Password Hashing (Bcrypt)
+  018-database-migrations.md       → What are Database Migrations
+  019-macronutrient-breakdown.md   → What are Macronutrients
+  020-data-synchronization-patterns.md → What is Data Synchronization
+  021-metabolic-equivalent-task.md → What is MET (Metabolic Equivalent)
+  022-bmr-tdee-calculations.md     → What are BMR & TDEE Calculations
 
-  001-frontend.md                  → What is React Frontend
-  002-backend.md                   → What is Node.js Backend
-  003-api.md                       → What is an API
-  004-database.md                  → What is PostgreSQL Database
-  005-data-flow.md                 → How data travels from browser to DB
-  006-docker.md                    → What is Docker and why we use it
-  007-docker-image-vs-container.md → Image (recipe) vs Container (cake)
-  008-dockerfile.md                → How to write a Dockerfile
-  009-docker-compose.md            → What is Docker Compose
-  010-ports.md                     → What are ports and port mapping
-  011-volumes.md                   → What are Docker volumes
-  012-networks.md                  → What are Docker networks
-  013-environment-variables.md     → What are environment variables
-  014-healthcheck.md               → What is a healthcheck
-  015-depends-on.md                → What is depends_on
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 2 — PRODUCTION DOCKERFILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# CONCEPT FILES — PHASE 1.5 (SaaS Architecture & Auth Security)
-================================================================================
+  023-multi-stage-dockerfile.md    → What is a Multi-Stage Dockerfile
+  024-nginx.md                     → What is Nginx
 
-  016-jwt-authentication.md        → What is JWT (JSON Web Token)
-  017-password-hashing.md          → What is Password Hashing & Bcrypt
-  018-database-migrations.md       → Schema Evolution & Database Migrations
-  019-macronutrient-breakdown.md   → What are Macronutrients & Nutrition densities
-  020-data-synchronization-patterns.md → Transactional to Aggregated Sync Patterns
-  021-metabolic-equivalent-task.md → What is MET (Metabolic Equivalent of Task)
-  022-bmr-tdee-calculations.md     → BMR & TDEE Calorie Target Calculations
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 3 — TERRAFORM + AWS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# CONCEPT FILES — PHASE 2 (Production Dockerfiles) — COMING NEXT
-================================================================================
+  025-terraform.md                 → What is Terraform (IaC)
+  026-aws-vpc.md                   → What is a VPC
+  027-aws-iam.md                   → What is IAM
+  028-aws-security-groups.md       → What are Security Groups
+  029-aws-eks.md                   → What is EKS
+  030-aws-rds.md                   → What is RDS
+  031-aws-s3.md                    → What is S3
+  032-aws-cloudfront.md            → What is CloudFront (CDN)
 
-  023-multi-stage-dockerfile.md    → How to write production Dockerfiles
-  024-nginx.md                     → What is Nginx and why we use it
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 4 — KUBERNETES + HELM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# CONCEPT FILES — PHASE 3 (Terraform + AWS) — COMING LATER
-================================================================================
+  033-kubernetes.md                → What is Kubernetes
+  034-pods.md                      → What is a Pod
+  035-deployments.md               → What is a Deployment
+  036-services.md                  → What is a Service
+  037-ingress.md                   → What is Ingress
+  038-helm.md                      → What is Helm
 
-  023-terraform.md
-  024-aws-vpc.md
-  025-aws-eks.md
-  026-aws-rds.md
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 5 — CI/CD PIPELINE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# CONCEPT FILES — PHASE 4 (Kubernetes) — COMING LATER
-================================================================================
+  039-github-actions.md            → What is GitHub Actions
+  040-trivy.md                     → What is Trivy
+  041-sonarqube.md                 → What is SonarQube
+  042-argocd.md                    → What is ArgoCD (GitOps)
 
-  027-kubernetes.md
-  028-pods.md
-  029-deployments.md
-  030-services.md
-  031-ingress.md
-  032-helm.md
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 6 — MONITORING & OBSERVABILITY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  043-prometheus.md                → What is Prometheus
+  044-grafana.md                   → What is Grafana

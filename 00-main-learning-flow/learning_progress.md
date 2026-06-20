@@ -1,15 +1,15 @@
-# 📊 Learning Progress Tracker — Pavan
-# Last Updated: May 2026
+# Learning Progress Tracker — Pavan
+# Last Updated: June 2026
 
-================================================================================
-# PHASE 1: LOCAL FULL-STACK WITH DOCKER COMPOSE
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 1: LOCAL FULL-STACK WITH DOCKER COMPOSE ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-## Concepts Learned
+Concepts Learned:
   ✅ What is Frontend (React) — runs in browser, no memory
   ✅ What is Backend (Node.js/Express) — processes requests, talks to DB
   ✅ What is an API — the menu of requests to a backend
-  ✅ What is a Database (PostgreSQL) — permanent storage (notebook not whiteboard)
+  ✅ What is a Database (PostgreSQL) — permanent storage
   ✅ How data flows: User click → React → Express → PostgreSQL → back
   ✅ What problem Docker solves — "works on my machine" problem
   ✅ Docker Image vs Container — recipe vs baked cake
@@ -20,106 +20,122 @@
   ✅ Environment variables — configuration settings passed at startup
   ✅ Named Volumes — permanent storage (notebook not whiteboard)
   ✅ Bind Mounts — shared Google Doc (laptop code = container code)
-  ✅ Anonymous Volumes — protect Linux node_modules from Windows overwrite
   ✅ Healthchecks — restaurant phone call before driving there
   ✅ depends_on — startup ordering with condition: service_healthy
-  ✅ Why DB_HOST=db not localhost — DNS names vs self-reference
-  ✅ Why VITE_API_URL=localhost:5000 — React runs in browser not Docker
 
-## Files Created
+Files Created:
   ✅ tracksphere/backend/package.json
-  ✅ tracksphere/backend/.env.example
   ✅ tracksphere/backend/src/app.js
   ✅ tracksphere/frontend/package.json
-  ✅ tracksphere/frontend/.env.example
-  ✅ tracksphere/frontend/vite.config.js
-  ✅ tracksphere/frontend/src/index.css
   ✅ tracksphere/frontend/src/App.jsx
-  ✅ tracksphere/frontend/src/main.jsx
   ✅ tracksphere/frontend/index.html
   ✅ tracksphere/docker-compose.yml
   ✅ tracksphere/sample_health_data.csv
-  ✅ tracksphere/notes/concepts/016-jwt-authentication.md
-  ✅ tracksphere/notes/concepts/017-password-hashing.md
-  ✅ tracksphere/notes/concepts/018-database-migrations.md
-  ✅ tracksphere/notes/concepts/019-macronutrient-breakdown.md
-  ✅ tracksphere/notes/concepts/020-data-synchronization-patterns.md
-  ✅ tracksphere/notes/concepts/021-metabolic-equivalent-task.md
-  ✅ tracksphere/notes/concepts/022-bmr-tdee-calculations.md
 
-## Next Actions
-  ✅ Run: docker-compose up
-  ✅ Verify backend health at http://localhost:5000/api/health
-  ✅ Verify dashboard at http://localhost:5173
-  ✅ Upload sample_health_data.csv
-  ✅ Test AI chat assistant
-  ✅ Test manual metric logging
-  ✅ Implement JWT Authentication & Multi-user isolation
-  ✅ Implement FatSecret Calorie & Weight Tracker Upgrade
-  ✅ Add Exercise logging (MET), Water Cups tracking, custom recipes vault
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 1.5: SAAS ARCHITECTURE & AUTH SECURITY ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# PHASE 1.5: SAAS ARCHITECTURE & AUTH SECURITY (COMPLETED)
-================================================================================
+Concepts Learned:
+  ✅ JWT Authentication — stateless token auth (no session DB needed)
+  ✅ Password Hashing — Bcrypt with salt rounds (one-way, GDPR compliant)
+  ✅ Database Migrations — Expand and Contract pattern, IF NOT EXISTS
+  ✅ Macronutrients — calorie densities (Carbs 4, Protein 4, Fat 9 kcal/g)
+  ✅ Data Synchronization — transactional vs aggregate tables, UPSERT
+  ✅ MET Calculations — calorie burn from exercise type, duration, weight
+  ✅ BMR & TDEE — Mifflin-St Jeor equation, activity multipliers, goal offsets
 
-## Concepts Learned
-  ✅ Stateless Auth vs Stateful Sessions
-  + How JWT verification scales across container replicas without shared DB sessions
-  ✅ Password Hashing vs Encryption
-  + Salting and work factor (cost) mechanics of Bcrypt algorithm for GDPR compliance
-  ✅ Database Migrations & Schema Evolution
-  + Isolating user data with foreign keys and composite constraints UNIQUE (user_id, date)
-  + SRE best practices for backward-compatible "Expand and Contract" migration scripts
-  ✅ Macronutrients & Calorie Densities
-  + Calorie mapping formulas (Carbs: 4kcal/g, Prot: 4kcal/g, Fat: 9kcal/g)
-  ✅ Transactional vs Aggregated Sync Patterns
-  + Syncing meal event tables with daily summaries using application-level DB transaction hooks
-  ✅ Metabolic Equivalent of Task (MET) calculations
-  + Calorie burn computation via physical activity duration, user weight, and MET indices
-  ✅ BMR & TDEE Target Calorie Calibration
-  + Estimating energy targets via Mifflin-St Jeor formula and activity multipliers
+Features Built:
+  ✅ JWT login/register with authenticateToken middleware
+  ✅ Multi-user isolation (UNIQUE user_id + date constraints)
+  ✅ Food diary with macro tracking (food_logs table)
+  ✅ Exercise logging with MET-based calorie computation
+  ✅ BMR/TDEE auto-calculation with 1200 kcal safety floor
 
-================================================================================
-# PHASE 2: PRODUCTION DOCKERFILES (COMPLETED)
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 2: PRODUCTION DOCKERFILES ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  ✅ Write backend/Dockerfile (multi-stage, non-root)
-  ✅ Write frontend/Dockerfile (multi-stage, Nginx)
-  ✅ Test production builds locally
-  ✅ Clean up duplicate notes & code redundancies (removed root `devops_notes.md`, `notes/docker/`, and duplicate comments)
+Concepts Learned:
+  ✅ Multi-Stage Dockerfiles — builder + runner stages (90% smaller images)
+  ✅ Nginx — serves React static files, SPA routing with try_files
 
-================================================================================
-# PHASE 3: TERRAFORM (AWS)  ← YOU ARE HERE
-================================================================================
+Files Created:
+  ✅ tracksphere/backend/Dockerfile (multi-stage, USER node)
+  ✅ tracksphere/frontend/Dockerfile (multi-stage, USER nginx)
+  ✅ tracksphere/frontend/nginx.conf (SPA routing)
 
-  ⬜ Install and configure Terraform
-  ⬜ Write VPC configuration
-  ⬜ Write EKS cluster configuration
-  ⬜ Write RDS PostgreSQL configuration
-  ⬜ terraform init / plan / apply
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 3: TERRAFORM + AWS ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# PHASE 4: KUBERNETES + HELM
-================================================================================
+Concepts Learned:
+  ✅ Terraform — Infrastructure as Code (declarative, plan/apply/destroy)
+  ✅ VPC — Virtual Private Cloud (10.0.0.0/16, 2 subnets, IGW)
+  ✅ IAM — Identity & Access Management (EKS cluster + node roles)
+  ✅ Security Groups — cloud firewalls (EKS SG + RDS SG, SG-to-SG rules)
+  ✅ EKS — Elastic Kubernetes Service (t3.small nodes, scaling 1-3)
+  ✅ RDS — Managed PostgreSQL 15.4 (private, db.t3.micro)
+  ✅ S3 — Object storage (private bucket, versioning, force_destroy)
+  ✅ CloudFront — CDN (OAC, SigV4, redirect-to-https)
 
-  ⬜ Understand K8s concepts
-  ⬜ Write Helm chart for TrackSphere
-  ⬜ Deploy to EKS
+Files Created:
+  ✅ tracksphere/terraform/providers.tf
+  ✅ tracksphere/terraform/main.tf (7 modules)
+  ✅ tracksphere/terraform/variables.tf
+  ✅ tracksphere/terraform/outputs.tf
+  ✅ tracksphere/terraform/modules/vpc/main.tf
+  ✅ tracksphere/terraform/modules/iam/main.tf
+  ✅ tracksphere/terraform/modules/security_groups/main.tf
+  ✅ tracksphere/terraform/modules/eks/main.tf
+  ✅ tracksphere/terraform/modules/rds/main.tf
+  ✅ tracksphere/terraform/modules/s3/main.tf
+  ✅ tracksphere/terraform/modules/cloudfront/main.tf
 
-================================================================================
-# PHASE 5: CI/CD (GITOPS AUTOMATION)
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 4: KUBERNETES + HELM ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  ⬜ Write GitHub Actions frontend-ci.yml
-  ⬜ Write GitHub Actions backend-ci.yml
-  ⬜ Configure Trivy scanning
-  ⬜ Configure ArgoCD
-  ⬜ Understand GitOps Pipeline: how pushes triggers builds, scans, and rolling updates for live features with ZERO downtime
+Concepts Learned:
+  ✅ Kubernetes — container orchestration (declarative, self-healing)
+  ✅ Pods — smallest deployable unit (ephemeral, one container each)
+  ✅ Deployments — replica management (rolling updates, auto-restart)
+  ✅ Services — stable network endpoint (ClusterIP, DNS discovery)
+  ✅ Ingress — external HTTP routing (ALB, path-based, TLS termination)
+  ✅ Helm — Kubernetes package manager (charts, values, templating)
 
-================================================================================
-# PHASE 6: MONITORING
-================================================================================
+Files Created:
+  ✅ k8s/tracksphere-backend/Chart.yaml
+  ✅ k8s/tracksphere-backend/values.yaml
+  ✅ k8s/tracksphere-backend/templates/deployment.yaml
+  ✅ k8s/tracksphere-backend/templates/service.yaml
+  ✅ k8s/tracksphere-frontend/ (same structure)
 
-  ⬜ Instrument backend with prom-client
-  ⬜ Deploy Prometheus
-  ⬜ Build Grafana dashboards
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 5: CI/CD PIPELINE ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Concepts Learned:
+  ✅ GitHub Actions — CI/CD automation (triggers, jobs, steps, needs)
+  ✅ Trivy — container vulnerability scanner (CRITICAL → fail pipeline)
+  ✅ SonarQube — static code analysis (quality gate before build)
+  ✅ ArgoCD — GitOps CD (prune, selfHeal, automated sync)
+
+Files Created:
+  ✅ .github/workflows/devops-pipeline.yml (2 jobs: sonar-scan → build-and-push)
+  ✅ argocd/application.yaml (2 Application resources)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE 6: MONITORING & OBSERVABILITY ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Concepts Learned:
+  ✅ Prometheus — metrics collection (pull-based, prom-client, /metrics)
+  ✅ Grafana — dashboarding & alerting (PromQL, p95 latency, error rate)
+
+Instrumentation:
+  ✅ collectDefaultMetrics() in backend/src/app.js
+  ✅ Custom histogram: http_request_duration_seconds
+  ✅ Labels: method, route, status_code
+  ✅ Buckets: [0.1, 0.3, 0.5, 1, 3, 5] seconds
+  ✅ GET /metrics endpoint for Prometheus scraping

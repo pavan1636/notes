@@ -1,59 +1,81 @@
-# ⚖️ BMR & TDEE Target Calorie Calculations
+# CONCEPT 022 — What are BMR & TDEE Calculations?
 
-### 1. What is it?
-BMR (Basal Metabolic Rate) is the number of calories your body burns at rest to survive. TDEE (Total Daily Energy Expenditure) multiplies BMR by an activity factor to estimate total daily burn, which calibrates target calories for deficit (loss) or surplus (gain).
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WHAT IS IT?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BMR (Basal Metabolic Rate) = calories your body burns at rest to survive.
+TDEE (Total Daily Energy Expenditure) = BMR multiplied by an activity
+factor, giving total daily burn. This calibrates calorie targets for
+weight loss (deficit) or gain (surplus).
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SIMPLE ANALOGY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Think of a server cluster's power consumption:
+  BMR  = Baseline power draw when servers idle in the rack
+         (CPU at 1%, just running the operating system)
+  TDEE = Active power draw when handling real traffic
+         (processing database queries and API requests)
+  To prevent crashes (deficit) or disk overflow (surplus),
+  you scale power input exactly according to load.
 
-### 2. Simple Analogy
-Think of your daily energy budget like a server cluster's power consumption:
-- **BMR** is the baseline power draw of your servers when idling in the rack (CPU at 1% to run operating systems).
-- **TDEE** is the active power draw when the server handles real network requests (processing database queries and API traffic).
-To prevent crashes (deficit/loss) or disk overflow (surplus/gain), you must scale power input (food intake) exactly according to load.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+THE FORMULA (MIFFLIN-ST JEOR)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Male:   BMR = 10 x Weight(kg) + 6.25 x Height(cm) - 5 x Age + 5
+  Female: BMR = 10 x Weight(kg) + 6.25 x Height(cm) - 5 x Age - 161
 
----
+  Activity Multipliers:
+    Sedentary        (no exercise):      BMR x 1.2
+    Lightly Active   (1-2 days/week):    BMR x 1.375
+    Moderately Active (3-5 days/week):   BMR x 1.55
+    Very Active      (daily intense):    BMR x 1.725
 
-### 3. Why We Use It
-Generic calorie targets (like the standard 2,000 kcal recommendation) are inaccurate because they ignore body height, weight, gender, age, and activity levels. Calibrating BMR and TDEE dynamically dynamically updates the calorie budget ring as weights change.
+  Goal Offset:
+    Weight Loss:  TDEE - 500 kcal (calorie deficit)
+    Weight Gain:  TDEE + 500 kcal (calorie surplus)
+    Maintain:     TDEE (no change)
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-### 4. How It Works
-The system uses the **Mifflin-St Jeor Equation** to calculate baseline BMR:
-- **Male**: $\text{BMR} = 10 \times \text{Weight (kg)} + 6.25 \times \text{Height (cm)} - 5 \times \text{Age (years)} + 5$
-- **Female**: $\text{BMR} = 10 \times \text{Weight (kg)} + 6.25 \times \text{Height (cm)} - 5 \times \text{Age (years)} - 161$
+  [Height, Weight, Age, Gender]
+           │
+           ▼
+  [Mifflin-St Jeor Engine] ──> [BMR (Baseline)]
+                                       │
+  [Activity Multiplier] ───────────────┼──> [TDEE (Total Burn)]
+                                       │
+  [Goal: Lose/Gain/Maintain] ──────────┘──> [Calorie Target]
 
-#### Activity Factor (Multiplier)
-To find TDEE, BMR is multiplied by the user's activity factor:
-- **Sedentary** (no exercise): $\text{BMR} \times 1.2$
-- **Lightly Active** (1-2 days/week): $\text{BMR} \times 1.375$
-- **Moderately Active** (3-5 days/week): $\text{BMR} \times 1.55$
-- **Very Active** (daily intense): $\text{BMR} \times 1.725$
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IN OUR PROJECT (TrackSphere.fit)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  File location: tracksphere/backend/src/app.js
+  Function:      calculateCalorieTarget(height, weight, age, gender,
+                   activityLevel, goal)
+  Safety floor:  1200 kcal minimum (prevents dangerously low targets)
+  Used in:       POST /api/profile (recalculates when profile updates)
+  Storage:       users.daily_calorie_goal column
 
-#### Target Offset
-- **Weight Loss Goal**: $\text{TDEE} - 500\text{ kcal}$ (creates a calorie deficit)
-- **Weight Gain Goal**: $\text{TDEE} + 500\text{ kcal}$ (creates a calorie surplus)
-- **Maintain Goal**: Equal to TDEE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INTERVIEW ANSWER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+"We use the Mifflin-St Jeor equation to calculate BMR from user
+biometrics, then multiply by an activity factor to get TDEE. A
+goal offset of +/- 500 kcal adjusts for weight loss or gain. The
+system enforces a 1200 kcal safety floor. When a user logs a new
+weight, the target recalculates automatically — similar to how
+Kubernetes HPA recalculates replica count when CPU load changes."
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMMON MISTAKES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ Hardcoding calorie targets (like 2000 kcal for everyone)
+✅ Targets must be recalculated dynamically when weight, age,
+   or activity level changes.
 
-### 5. Diagram
-```
-[Height, Weight, Age, Gender] ──> [Mifflin-St Jeor Engine] ──> [BMR (Baseline)]
-                                                                     │
-[Activity Multiplier Settings] ──────────────────────────────────────┼──> [TDEE (Total Burn)]
-                                                                     │
-[Weekly Goal (Deficit/Surplus)] ─────────────────────────────────────┘──> [Calorie Budget Target]
-```
-
----
-
-### 6. SRE/DevOps Interview Answer
-> **Question**: How does a Kubernetes cluster's CPU request/limit reservation model relate to BMR/TDEE calculations?
-> **Answer**: The Kubernetes CPU `requests` setting is like BMR—it represents the baseline resource guarantee a container needs to survive at rest. The CPU `limits` threshold is like TDEE—the maximum load it can burst to under active stress. When designing autoscaling models (HPA), we calibrate thresholds between request (BMR) and limit (TDEE) to trigger replicas when CPU load approaches limits, matching how TrackSphere recalculates calorie targets when active fitness burns occur.
-
----
-
-### 7. Common Mistakes
-- **Hardcoding targets**: Failing to recalculate TDEE when the user logs a new weight leads to inaccurate daily calorie targets.
-- **Extreme calorie deficits**: Creating targets below 1200 kcal can trigger starvation response. The application enforces a safety floor of 1200 kcal.
+❌ Allowing extreme calorie deficits below 1200 kcal
+✅ This triggers starvation response. The app enforces a
+   Math.max(target, 1200) safety floor.

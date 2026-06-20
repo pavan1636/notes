@@ -1,74 +1,93 @@
-# Database Migrations & Schema Evolution
+# CONCEPT 018 — What are Database Migrations?
 
-### 1. What is it?
-Database migration is the process of managing incremental, reversible, and version-controlled changes to a relational database schema. It allows developers to safely evolve the database structure (such as adding columns, dropping tables, or altering constraints) across local dev, staging, and production environments.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WHAT IS IT?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Database migration is the process of managing incremental, version-controlled
+changes to a database schema. It lets you safely add columns, create tables,
+or alter constraints across dev, staging, and production environments.
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SIMPLE ANALOGY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Think of building a house:
+  Without migrations = You scribble changes on scrap paper and
+    adjust the house on-the-fly. Eventually the blueprints
+    don't match the house, and building a second identical
+    house is impossible.
+  With migrations = You keep a ledger of official revisions:
+    Revision 1: Add foundation
+    Revision 2: Erect walls
+    Revision 3: Add second floor
+    You can replay these steps anywhere to build the same house.
 
-### 2. Simple Analogy
-Imagine building a house.
-- **Without Migrations:** Every time you want to add a window, expand the kitchen, or install electrical outlets, you scribble changes on scrap paper and make adjustments on-the-fly. Eventually, the blueprints don't match the house, and trying to build a second identical house is impossible because you forgot how you made the changes.
-- **With Migrations:** You maintain a ledger of official building extensions (Revision 1: Add foundation, Revision 2: Erect walls, Revision 3: Add second floor). You can execute these steps sequentially to build the exact same house anywhere, or rollback a revision if you notice an issue.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3 KEY FACTS TO REMEMBER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. Migrations are CODE — they live in Git, not manual SQL scripts
+  2. Never make breaking changes in a single release (Expand and Contract pattern)
+  3. Always use IF NOT EXISTS to make migrations safe to re-run
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HOW IT WORKS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SRE Migration Flow (Zero-Downtime):
+    Phase 1 (Expand)  → Add new column/table. Code supports old AND new.
+    Phase 2 (Migrate) → Copy old data to the new structure.
+    Phase 3 (Contract)→ Update code to only use the new structure.
+    Phase 4 (Cleanup) → Delete old column/table.
 
-### 3. Why We Use It
-- **Consistency:** Ensures that development databases match production databases exactly, preventing "works on my machine" errors.
-- **Automation (CI/CD):** Enables automated deployment pipelines to automatically apply database schema updates during releases without manual DBA interventions.
-- **Reliability:** Allows tracking changes in Git, making schema modifications reviewable, testable, and roll-backable.
-- **Data Isolation:** Safely refactors table relations (e.g. converting our single-user metrics table to a multi-user table by adding foreign keys and composite constraints).
+  In TrackSphere, we migrated from single-user to multi-user:
 
----
+    1. Create parent users table
+       CREATE TABLE IF NOT EXISTS users (
+         id SERIAL PRIMARY KEY,
+         username VARCHAR(255) UNIQUE NOT NULL,
+         email VARCHAR(255) UNIQUE NOT NULL,
+         password_hash VARCHAR(255) NOT NULL
+       );
 
-### 4. How It Works (DevOps/SRE Strategy)
-In production environments, database migrations must be executed carefully to avoid data loss and downtime.
+    2. Add foreign key to metrics table
+       ALTER TABLE health_metrics
+         ADD COLUMN IF NOT EXISTS user_id INT REFERENCES users(id);
 
-#### A. Code-Driven Migrations
-We write migration scripts (SQL files or ORM migration classes) that contain:
-- `Up`: The changes to apply (e.g. `ALTER TABLE ... ADD COLUMN ...`).
-- `Down`: The changes to revert if something goes wrong (e.g. `ALTER TABLE ... DROP COLUMN ...`).
+    3. Drop old global constraint
+       ALTER TABLE health_metrics
+         DROP CONSTRAINT IF EXISTS health_metrics_date_key;
 
-#### B. SRE Migration Flow (Zero-Downtime)
-1. **Never make breaking changes in a single release:** E.g., if you rename a column, the old API running on Kubernetes will instantly crash because it is looking for the old name.
-2. **Expand and Contract pattern:**
-   - **Phase 1 (Expand):** Add the new column or table. The code supports both old and new.
-   - **Phase 2 (Migrate):** Copy old data to the new structure.
-   - **Phase 3 (Contract):** Update code to only use the new structure.
-   - **Phase 4 (Cleanup):** Delete the old column/table.
+    4. Add composite constraint (unique per user per day)
+       ALTER TABLE health_metrics
+         ADD CONSTRAINT health_metrics_user_date_key UNIQUE (user_id, date);
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IN OUR PROJECT (TrackSphere.fit)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  File location: tracksphere/backend/src/app.js (initDatabase function)
+  Total tables:  11 (users, health_metrics, food_logs, weight_logs,
+                     exercise_logs, custom_meals, sleep_logs, goals,
+                     badges, user_profiles)
+  Pattern:       ALTER TABLE ADD COLUMN IF NOT EXISTS (safe re-runs)
+  Constraints:   UNIQUE (user_id, date) on metrics, sleep_logs, weight_logs
 
-### 5. Schema Evolution in TrackSphere.fit
-In this phase, we migrated the PostgreSQL health metrics table:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INTERVIEW ANSWER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+"In a CI/CD pipeline, migrations are managed as code in Git. We
+execute them as a pre-deployment step before rolling out new API
+containers. To ensure zero-downtime, we follow the Expand and
+Contract pattern — we never drop or rename columns directly.
+Instead, we add new columns, write code to read both old and new,
+sync historical data, and only drop the old column in a subsequent
+release once the new code is verified stable."
 
-```sql
-/* 1. Create a parent user table */
-CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  username VARCHAR(255) UNIQUE NOT NULL,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL
-);
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMMON MISTAKES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ Running migrations from every application container on startup
+✅ If 10 Kubernetes replicas boot simultaneously, they all try to
+   run the same migration causing lock contention. Use a single
+   runner (Kubernetes Job or deploy lock).
 
-/* 2. Add foreign key column to metrics table */
-ALTER TABLE health_metrics ADD COLUMN IF NOT EXISTS user_id INT REFERENCES users(id) ON DELETE CASCADE;
-
-/* 3. Drop legacy global constraint */
-ALTER TABLE health_metrics DROP CONSTRAINT IF EXISTS health_metrics_date_key;
-
-/* 4. Add composite constraint (user_id, date) so dates are unique per user account */
-ALTER TABLE health_metrics ADD CONSTRAINT health_metrics_user_date_key UNIQUE (user_id, date);
-```
-
----
-
-### 6. Interview Answer (for SRE/DevOps Roles in Ireland)
-> **Question:** "How do you handle database migrations in a CI/CD pipeline, and how do you ensure zero-downtime during schema updates?"
->
-> **Answer:** "In a CI/CD pipeline, migrations are managed as code and versioned in Git. We execute migrations as a pre-deployment step (e.g. using a Kubernetes Job or Helm hook) before rolling out the new API containers. To ensure zero-downtime, we follow the 'Expand and Contract' pattern. We ensure all DDL operations are backward-compatible. For instance, we never drop columns or rename them directly. Instead, we add new columns, write code to read/write to both, run a background job to sync historical data, and drop the old column only in a subsequent release once we verify the stability of the new code."
-
----
-
-### 7. Common Mistakes
-- **Running Migrations directly from Application Containers:** If you scale your API service to 10 instances on Kubernetes, and they all boot at the same time, they will all try to run the migration query simultaneously, causing lock contention or database corruption. Always run migrations from a single-point runner (like a Kubernetes Job or a deploy lock).
-- **Locking Tables (DDL Locks):** Adding a column with a default value or altering constraint types in older versions of PostgreSQL/MySQL can lock the table for writes. For massive tables, this can trigger a major production outage. Always verify if the database engine will lock the table, and use operations like `CREATE INDEX CONCURRENTLY` or split migrations where necessary.
+❌ Locking tables during heavy ALTER operations
+✅ Adding columns with defaults on massive tables can lock writes.
+   Use CREATE INDEX CONCURRENTLY or split migrations.

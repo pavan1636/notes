@@ -1,66 +1,92 @@
-# Password Hashing & Bcrypt
+# CONCEPT 017 — What is Password Hashing?
 
-### 1. What is it?
-Password hashing is the practice of converting a plain-text password into a fixed-length string of characters (a hash) using a cryptographic one-way function. Once hashed, the original password cannot be mathematically reversed or decrypted.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WHAT IS IT?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Password hashing converts a plain-text password into a fixed-length
+string using a one-way cryptographic function. Once hashed, the
+original password can never be reversed or decrypted.
+In our project: Bcrypt (via bcryptjs npm package)
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SIMPLE ANALOGY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Think of making a smoothie:
+  Hashing = You blend ingredients into a liquid smoothie.
+    You can taste it to verify, but you can never un-blend
+    the liquid back into the original pieces.
+  Salting = Adding a unique spice before blending.
+    Even if two people use the same ingredients, their
+    smoothies taste different because of the unique spice.
 
-### 2. Simple Analogy
-Imagine writing down a secret recipe, putting it into a blender, and blending it into a liquid smoothie.
-- **Hashing:** You can drink the smoothie and verify its taste, but you can never un-blend the liquid back into the original dry ingredients or pieces of paper.
-- **Salting:** Adding a pinch of a highly unique spice (salt) to the blender before blending. Even if two people use the exact same ingredients, their smoothies will taste different because of the unique spice, preventing someone from matching them by appearance alone.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3 KEY FACTS TO REMEMBER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. Hashing is ONE-WAY — you cannot reverse a hash back to the password
+  2. Bcrypt adds a SALT (random string) so identical passwords produce different hashes
+  3. Bcrypt is intentionally SLOW to stop brute-force attacks
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HOW IT WORKS (BCRYPT)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Registration:
+    1. User submits password: "password123"
+    2. Backend generates a salt: bcrypt.genSalt(10)
+    3. Backend hashes: bcrypt.hash(password, salt)
+    4. Stores hash in users.password_hash column
 
-### 3. Why We Use It
-- **Credential Protection:** If a database is breached or leaked (a common target for security exploits), the attackers only see hashed strings (e.g. `$2a$10$X87eW...`). They cannot use these hashes directly to log in to other websites.
-- **GDPR compliance:** Storing plain-text passwords violates European data protection regulations (GDPR), which is a key hiring criteria for software and cloud companies in Ireland.
-- **Zero-knowledge principle:** The system should authenticate users without ever knowing or keeping record of their actual passwords.
-
----
-
-### 4. How It Works (Bcrypt Algorithm)
-Bcrypt is a slow hashing algorithm designed specifically for passwords. It is key to security because it defends against brute-force attacks by using two concepts:
-1. **Salt:** A random string appended to the password before hashing. This makes the hash unique, even if two users choose the exact same password (like `password123`).
-2. **Work Factor / Cost:** Controls how much CPU time is required to compute a single hash (e.g. `10` rounds). This makes it computationally expensive for hackers to test millions of passwords per second.
-
-```
-                  [ Salt ] (Randomly generated)
+                  [ Salt ] (randomly generated)
                       +
-[ Password ] ---> [ Bcrypt ] ---> [ Hashed Password ] 
-(plain text)       (10 rounds)    (stored in database)
-```
+  [ Password ] ---> [ Bcrypt ] ---> [ Hashed Password ]
+  (plain text)      (10 rounds)    (stored in database)
 
-During Login:
-1. User enters password: `password123`.
-2. Backend queries DB for the user's `password_hash` (which contains the salt inside it).
-3. Backend hashes the user's input password with the stored salt.
-4. If the new hash matches the stored hash, access is granted.
+  Login:
+    1. User enters password: "password123"
+    2. Backend fetches stored password_hash from DB
+    3. Backend runs: bcrypt.compare(input, storedHash)
+    4. If match → access granted. If not → rejected.
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HASH STRUCTURE BREAKDOWN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  A stored Bcrypt hash looks like:
+  $2a$10$vI8aWBmW3fIDwgA43f7KBO61KROO9.2UT8Q7K.oP1gU8h9Wq1S6kG
+   \_/\_/\______________________/\___________________________/
+    |  |            |                         |
+   Alg Cost       Salt                    Hash Value
 
-### 5. Hash Structure Breakdown
-A typical Bcrypt hash stored in the DB looks like:
-```
-$2a$10$vI8aWBmW3fIDwgA43f7KBO61KROO9.2UT8Q7K.oP1gU8h9Wq1S6kG
- \_/\_/\______________________/\___________________________/
-  |  |            |                         |
-Alg Cost        Salt                     Hash Value
-```
-- `$2a$`: Identifies the Bcrypt algorithm version.
-- `$10$`: The work factor (cost) parameter (2^10 = 1024 iterations).
-- `vI8aWBmW3fIDwgA43f7KBO`: The 22-character salt value.
-- `61KROO9.2UT8Q7K.oP1gU8h9Wq1S6kG`: The remaining characters represent the output hash digest.
+  $2a$ = Bcrypt algorithm version
+  $10$ = Work factor (2^10 = 1024 iterations)
+  Next 22 chars = The salt value
+  Remaining chars = The output hash digest
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IN OUR PROJECT (TrackSphere.fit)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  File location: tracksphere/backend/src/app.js
+  Library:       bcryptjs (npm)
+  Salt rounds:   10
+  Storage:       users.password_hash column in PostgreSQL
+  Used in:       POST /api/auth/register and POST /api/auth/login
 
-### 6. Interview Answer (for SRE/DevOps Roles in Ireland)
-> **Question:** "What is the difference between encryption and hashing, and why do we use Bcrypt for passwords?"
->
-> **Answer:** "Encryption is a two-way function designed to hide data but allow it to be decrypted back to plain text using a cryptographic key. Hashing is a one-way function designed to generate a fixed-size signature of data that can never be reversed. We use Bcrypt for passwords because it is specifically designed to be slow and resource-intensive, which directly mitigates brute-force and rainbow table attacks. It automatically handles salting, generating unique hashes for identical passwords, ensuring that even if our PostgreSQL database is compromised, user credentials remain secure and we remain GDPR-compliant."
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INTERVIEW ANSWER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+"Encryption is two-way — data can be decrypted with a key.
+Hashing is one-way — you can never reverse it. We use Bcrypt
+for passwords because it is intentionally slow and resource-intensive,
+which mitigates brute-force and rainbow table attacks. It handles
+salting automatically, generating unique hashes even for identical
+passwords. This ensures that if our database is compromised, user
+credentials remain secure and we stay GDPR-compliant."
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMMON MISTAKES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ Using fast algorithms like MD5 or SHA-256 for passwords
+✅ These are designed for checksums, not security. An attacker
+   can compute billions of MD5 hashes per second. Use Bcrypt.
 
-### 7. Common Mistakes
-- **Using Fast Hashing Algorithms:** Algorithms like `MD5`, `SHA-1`, or `SHA-256` are designed for checksums and file verification. They are extremely fast. An attacker with a modern GPU can compute billions of MD5 hashes per second, making brute-force trivial. Always use key-stretching algorithms like `Bcrypt`, `Argon2`, or `PBKDF2`.
-- **Storing Passwords in Logs:** Printing request payloads (e.g. `console.log(req.body)`) in backend service logs is a massive security leak. Always sanitize logs to exclude credential parameters.
+❌ Printing passwords in logs (console.log(req.body))
+✅ This leaks credentials in backend service logs.
+   Always sanitize logs to exclude password fields.

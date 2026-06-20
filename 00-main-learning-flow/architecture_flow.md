@@ -1,12 +1,12 @@
-# 🏗️ Architecture Flow — TrackSphere.fit
+# Architecture Flow — TrackSphere.fit
 # This file tracks how the architecture GROWS at every phase.
 # Each step shows: what changed, why we added it, and how data flows.
 
-================================================================================
-# STEP 1 — BARE APPLICATION (No Docker, No Cloud)
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1 — BARE APPLICATION (No Docker, No Cloud)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-STATUS: ✅ COMPLETED (Concept understood)
+STATUS: ✅ COMPLETED
 
 WHY THIS STEP:
   We first understand what the application DOES before thinking about
@@ -18,7 +18,6 @@ WHAT WE ADDED:
   - PostgreSQL Database
 
 ARCHITECTURE:
-```
   User Browser (Chrome)
        │
        │  Opens http://localhost:5173
@@ -40,7 +39,6 @@ ARCHITECTURE:
        │  Saves data permanently to disk
        ▼
   Hard Disk (Data files on your laptop)
-```
 
 DATA FLOW (When user saves metrics):
   1. User fills form and clicks "Save"
@@ -60,14 +58,11 @@ PROBLEMS WITH THIS APPROACH:
   - New team members spend days setting up environment
   - No environment isolation
 
-WHAT COMES NEXT:
-  → Add Docker to containerise each service
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 2 — DOCKER ADDED (Containers, Not Bare Metal)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# STEP 2 — DOCKER ADDED (Containers, Not Bare Metal)
-================================================================================
-
-STATUS: ✅ COMPLETED (Concept understood)
+STATUS: ✅ COMPLETED
 
 WHY WE ADDED IT:
   Docker packages the app and its dependencies into a portable box.
@@ -79,7 +74,6 @@ WHAT WE ADDED:
   - Docker image for PostgreSQL (official image)
 
 ARCHITECTURE:
-```
   User Browser (Chrome)
        │
        ▼
@@ -92,7 +86,6 @@ ARCHITECTURE:
   │  │ :5173   │  │ :5000   │  │:5432│ │
   │  └─────────┘  └─────────┘  └────┘ │
   └────────────────────────────────────┘
-```
 
 WHAT DOCKER GIVES US:
   ✅ Consistent environment on every machine
@@ -106,14 +99,11 @@ PROBLEMS WITH THIS APPROACH:
   - Must remember all settings (ports, env vars, volumes)
   - No guaranteed startup order (db must start before backend)
 
-WHAT COMES NEXT:
-  → Add Docker Compose to orchestrate all 3 containers together
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 3 — DOCKER COMPOSE ADDED (Local Orchestration)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-================================================================================
-# STEP 3 — DOCKER COMPOSE ADDED (Local Orchestration)
-================================================================================
-
-STATUS: ✅ FILES CREATED | ⬜ RUNNING AND VALIDATED
+STATUS: ✅ COMPLETED
 
 WHY WE ADDED IT:
   One file describes all 3 containers.
@@ -129,11 +119,9 @@ WHAT WE ADDED:
   - depends_on with condition: service_healthy
 
 ARCHITECTURE:
-```
   User Browser (Chrome)
        │
        │ visits localhost:5173
-       │ (port mapped from container to laptop)
        ▼
   ╔══════════════════════════════════════════════════════╗
   ║         DOCKER COMPOSE (tracksphere-net)             ║
@@ -166,149 +154,198 @@ ARCHITECTURE:
   ║         (permanent storage on hard drive)           ║
   ╚══════════════════════════════════════════════════════╝
 
-STARTUP ORDER:
-  1st → DATABASE starts and healthcheck begins
-  2nd → HEALTHCHECK PASSES (PostgreSQL ready)
-  3rd → BACKEND starts (connects to "db" successfully)
-  4th → FRONTEND starts (ready for browser)
-```
+  STARTUP ORDER:
+    1st → DATABASE starts and healthcheck begins
+    2nd → HEALTHCHECK PASSES (PostgreSQL ready)
+    3rd → BACKEND starts (connects to "db" successfully)
+    4th → FRONTEND starts (ready for browser)
 
-WHAT DOCKER COMPOSE GIVES US:
-  ✅ One command to start everything: docker-compose up
-  ✅ Automatic service discovery via DNS names
-  ✅ Data persistence with named volumes
-  ✅ Hot-reload coding with bind mounts
-  ✅ Guaranteed startup order with healthchecks
-  ✅ Isolated private network
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 4 — PRODUCTION DOCKERFILES (Multi-Stage & Hardened)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-PROBLEMS WITH THIS APPROACH:
-  - Still only runs on ONE machine
-  - Cannot scale horizontally (run multiple backend instances)
-  - No automated deployment when code is pushed
-  - No cloud hosting — only local
-
-WHAT COMES NEXT:
-  → Write production Dockerfiles (multi-stage, secure)
-  → Then: Terraform to provision AWS cloud infrastructure
-  → Then: EKS to run containers in the cloud at scale
-
-================================================================================
-# STEP 4 — PRODUCTION DOCKERFILES (Multi-Stage & Hardened)
-================================================================================
-
-STATUS: ✅ COMPLETED (Production-hardened images running)
+STATUS: ✅ COMPLETED
 
 WHY WE ADDED IT:
-  The development setup used official images directly and mounted local directories.
-  For production SRE readiness, we implemented:
-  - Multi-stage builds (separating build environments from runtime to minimize final layer size).
-  - Hardened non-root user execution context (`USER node` and `USER nginx`) for runtime protection.
-  - Port binding on standard port 80 utilizing unprivileged directory routing configurations.
-  - Dedicated Nginx proxy serving React static files, ensuring low-latency asset delivery.
+  Dev setup used official images directly with bind mounts.
+  For production we need:
+  - Multi-stage builds (smaller images, no dev tools in final)
+  - Non-root users (security hardening)
+  - Nginx serving React static files (faster than Node.js)
 
 WHAT WE ADDED:
-  - backend/Dockerfile (Multi-stage Node.js builder/runner running under non-root node user).
-  - frontend/Dockerfile (Multi-stage React build served by an unprivileged nginx user).
-  - frontend/nginx.conf (Custom config managing SPA path fallback).
-  - Updated docker-compose.yml (Removed volumes, compiled images directly, mapped port 5173 to container port 80).
+  - backend/Dockerfile (multi-stage, node:18-alpine, USER node)
+  - frontend/Dockerfile (multi-stage, nginx:alpine, USER nginx)
+  - frontend/nginx.conf (SPA routing with try_files)
+  - Updated docker-compose.yml (builds from Dockerfiles, no bind mounts)
 
-================================================================================
-# STEP 5 — TERRAFORM + AWS (Coming)
-================================================================================
+ARCHITECTURE:
+  Same as Step 3, but containers now run hardened production images:
+  - Frontend: nginx:alpine (30MB) instead of node:20-alpine (1GB)
+  - Backend: node:18-alpine with only production deps
+  - Both run as non-root users
 
-STATUS: ⬜ NOT STARTED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 5 — TERRAFORM + AWS (Cloud Infrastructure)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-ARCHITECTURE PREVIEW:
-```
+STATUS: ✅ COMPLETED
+
+WHY WE ADDED IT:
+  Docker Compose only runs on ONE laptop. For production we need
+  cloud infrastructure: networking, compute, database, storage, CDN.
+  Terraform codifies all of this as version-controlled .tf files.
+
+WHAT WE ADDED:
+  - VPC (10.0.0.0/16) with 2 subnets across 2 availability zones
+  - IAM roles for EKS cluster and worker nodes
+  - Security Groups (EKS nodes SG + RDS SG)
+  - EKS cluster (tracksphere-eks, t3.small nodes)
+  - RDS PostgreSQL 15.4 (db.t3.micro, private)
+  - S3 bucket for frontend assets (all public access blocked)
+  - CloudFront CDN with OAC (serves S3 content globally)
+
+ARCHITECTURE:
   terraform apply
        │
        ▼
   ┌──────────────────────────────────────────────────────┐
-  │                    AWS CLOUD                         │
+  │                    AWS CLOUD (eu-west-1)              │
   │                                                      │
-  │  VPC (Virtual Private Cloud)                         │
-  │  ├── Public Subnet  → ALB (Load Balancer)            │
-  │  ├── Private Subnet → EKS Node Groups               │
-  │  └── Private Subnet → RDS PostgreSQL                │
+  │  VPC (10.0.0.0/16)                                   │
+  │  ├── Subnet 10.0.1.0/24 (eu-west-1a)                │
+  │  ├── Subnet 10.0.2.0/24 (eu-west-1b)                │
+  │  └── Internet Gateway                               │
   │                                                      │
-  │  ECR → Container Registry (stores Docker images)    │
-  │  S3  → Terraform state storage                      │
+  │  EKS Cluster (tracksphere-eks)                       │
+  │  ├── t3.small Node 1 (eu-west-1a)                   │
+  │  └── t3.small Node 2 (eu-west-1b)                   │
+  │                                                      │
+  │  RDS PostgreSQL (tracksphere-db)                     │
+  │  └── db.t3.micro, private, port 5432 from EKS only  │
+  │                                                      │
+  │  S3 (tracksphere-frontend-assets-pavan)              │
+  │  └── Private, versioned, CloudFront access only      │
+  │                                                      │
+  │  CloudFront CDN                                      │
+  │  └── OAC → S3, HTTPS, 400+ edge locations            │
   └──────────────────────────────────────────────────────┘
-```
 
-================================================================================
-# STEP 6 — KUBERNETES ON EKS (Coming)
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 6 — KUBERNETES ON EKS (Container Orchestration)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-STATUS: ⬜ NOT STARTED
+STATUS: ✅ COMPLETED
 
-ARCHITECTURE PREVIEW:
-```
+WHY WE ADDED IT:
+  Docker Compose cannot scale, self-heal, or handle rolling updates.
+  Kubernetes manages pod replicas, auto-restarts crashed containers,
+  and performs zero-downtime deployments.
+
+WHAT WE ADDED:
+  - Helm chart: k8s/tracksphere-backend/ (Chart.yaml, values.yaml, templates/)
+  - Helm chart: k8s/tracksphere-frontend/
+  - Deployment: 2 replicas, non-root user, resource limits
+  - Service: ClusterIP on port 5000
+  - Ingress: AWS ALB routing /api → backend, / → frontend
+  - Secrets: tracksphere-db-secret for DB_PASSWORD
+
+ARCHITECTURE:
   ┌──────────────────────────────────────────────────────┐
   │              AWS EKS CLUSTER                         │
   │                                                      │
   │  ┌─────────────────────────────────────────────┐    │
-  │  │  INGRESS CONTROLLER (Nginx)                 │    │
+  │  │  INGRESS (AWS ALB)                          │    │
+  │  │  /api/* → backend:5000                      │    │
+  │  │  /*     → frontend:80                       │    │
   │  └──────────────────┬──────────────────────────┘    │
   │                     │                                │
   │  ┌──────────────────▼──────────────────────────┐    │
-  │  │  BACKEND DEPLOYMENT                         │    │
-  │  │  Pod 1 | Pod 2 | Pod 3 (auto-scaling)       │    │
+  │  │  BACKEND DEPLOYMENT (2 replicas)            │    │
+  │  │  Pod 1 | Pod 2 (runAsUser: 1000)            │    │
+  │  │  CPU: 100m-200m, Memory: 128Mi-256Mi        │    │
   │  └──────────────────┬──────────────────────────┘    │
-  │                     │                                │
+  │                     │ Port 5432                      │
   │  ┌──────────────────▼──────────────────────────┐    │
   │  │  AWS RDS PostgreSQL (outside cluster)        │    │
+  │  │  tracksphere-db, private, SG-restricted      │    │
   │  └─────────────────────────────────────────────┘    │
   └──────────────────────────────────────────────────────┘
-```
 
-================================================================================
-# STEP 7 — CI/CD PIPELINE (Coming)
-================================================================================
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 7 — CI/CD PIPELINE (Automated Build & Deploy)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-STATUS: ⬜ NOT STARTED
+STATUS: ✅ COMPLETED
 
-FLOW PREVIEW:
-```
-  You push code to GitHub
+WHY WE ADDED IT:
+  Manual deployment (docker build → push → kubectl apply) is slow,
+  error-prone, and not auditable. CI/CD automates the entire flow
+  from code push to live deployment.
+
+WHAT WE ADDED:
+  - GitHub Actions pipeline (.github/workflows/devops-pipeline.yml)
+  - SonarQube quality gate (first job)
+  - Trivy vulnerability scanning (CRITICAL severity fails pipeline)
+  - ECR push with git SHA tags
+  - ArgoCD GitOps (argocd/application.yaml)
+  - Automated sync with prune + selfHeal
+
+FLOW:
+  Developer pushes code to GitHub main branch
        │
        ▼
-  GitHub Actions CI
-  ├── Lint and test
-  ├── Trivy security scan
-  ├── Build Docker image
-  └── Push to AWS ECR
+  GitHub Actions
+  ├── Job 1: SonarQube scan (quality gate)
+  └── Job 2: Build & Push (needs Job 1)
+      ├── Build backend + frontend Docker images
+      ├── Trivy scan (CRITICAL → FAIL)
+      ├── Tag with git commit SHA
+      └── Push to AWS ECR
+               │
+               ▼
+  ArgoCD detects new image in Git
        │
        ▼
-  ArgoCD detects new image
+  ArgoCD auto-syncs to EKS
+  (prune + selfHeal enabled)
        │
        ▼
-  ArgoCD deploys to EKS
+  New version live on TrackSphere.fit
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 8 — MONITORING (Observability & Alerting)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STATUS: ✅ COMPLETED
+
+WHY WE ADDED IT:
+  Without monitoring, you only learn about problems when users complain.
+  Prometheus + Grafana give real-time visibility into application health,
+  latency, and error rates with automated alerting.
+
+WHAT WE ADDED:
+  - prom-client instrumentation in backend/src/app.js
+  - collectDefaultMetrics() for Node.js system metrics
+  - Custom histogram: http_request_duration_seconds
+  - GET /metrics endpoint (Prometheus text format)
+  - Grafana dashboards: latency, CPU, memory, error rate
+  - Alert rules: p95 > 2s, error rate > 5%
+
+FLOW:
+  EKS Cluster (Backend Pods)
        │
-       ▼
-  New version live on tracksphere.fit
-```
-
-================================================================================
-# STEP 8 — MONITORING (Coming)
-================================================================================
-
-STATUS: ⬜ NOT STARTED
-
-FLOW PREVIEW:
-```
-  EKS Cluster
-       │
-       │ metrics every 15s
+       │ GET /metrics every 15s
        ▼
   Prometheus Server
+  (Time-Series Database)
        │
-       │ query
+       │ PromQL queries
        ▼
-  Grafana Dashboard
+  Grafana Dashboards
+  ├── Request Rate (req/s)
+  ├── P95 Latency (histogram_quantile)
   ├── CPU Usage
   ├── Memory Usage
-  ├── HTTP Request Rate
-  ├── Error Rate
-  └── Response Times
-```
+  ├── Error Rate (5xx responses)
+  └── Alerts → Slack notifications
